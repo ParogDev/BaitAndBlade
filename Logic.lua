@@ -199,7 +199,7 @@ local function useLine(item)
 end
 
 -- What the fishing button does next.
--- s.poleEquipped: the main hand holds a fishing pole
+-- s.poleEquipped: the main hand holds a fishing pole; s.equippedPole: that pole's item (nil when unknown)
 -- s.lure: true / false, nil when unknown (the client hid the enchant: a secret value)
 -- s.pole, s.bestLure: the best pole and lure in the bags (nil when none)
 -- s.castFishing, s.glowFishing: settings; s.fishingSpell: the localized spell name
@@ -216,6 +216,17 @@ function Logic.fishStep(s)
 			return { macro = "/equip " .. s.pole.name, label = "Equip " .. s.pole.name, reason = "pole", icon = s.pole }
 		end
 		return { label = "No fishing pole", reason = "no fishing pole in your bags" }
+	end
+	-- a better pole in the bags replaces the one in hand (its lure stays on the old pole; the next click lures again)
+	local held = s.equippedPole and Logic.poleBonus(s.equippedPole) or 0
+	local spare = s.pole and Logic.poleBonus(s.pole)
+	if spare and spare > held then
+		return {
+			macro = "/equip " .. s.pole.name,
+			label = "Equip " .. s.pole.name,
+			reason = "better pole in your bags",
+			icon = s.pole,
+		}
 	end
 	if s.lure == nil then
 		return { macro = cast, label = "Fish", reason = "lure unknown (the game hides it here)" }

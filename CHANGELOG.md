@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- The fishing button swaps the pole in your hand for a better one in your bags (a new Nat Pagle's Extreme Angler FC-5000 replaces your old pole), then lures it again.
+
 ## 0.4.0
 
 The addon stops using consumables for you. It reminds you, and you click the item yourself.

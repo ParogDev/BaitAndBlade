@@ -41,6 +41,26 @@ describe("Logic.fishStep", function()
 		assert.equal("/equip Fishing Pole", s.macro)
 	end)
 
+	it("swaps the pole in hand for a better one in the bags", function()
+		local nat = item(19022, "Nat Pagle's Extreme Angler FC-5000", { classID = 2, subclassID = 20 })
+		local s = Logic.fishStep({ poleEquipped = true, equippedPole = pole, lure = true, pole = nat })
+		assert.equal("/equip Nat Pagle's Extreme Angler FC-5000", s.macro)
+		assert.equal("better pole in your bags", s.reason)
+	end)
+
+	it("keeps the pole in hand when the bags hold nothing better", function()
+		local nat = item(19022, "Nat Pagle's Extreme Angler FC-5000", { classID = 2, subclassID = 20 })
+		local s = Logic.fishStep({
+			poleEquipped = true,
+			equippedPole = nat,
+			lure = true,
+			pole = pole,
+			castFishing = true,
+			fishingSpell = "Fishing",
+		})
+		assert.equal("/cast Fishing", s.macro)
+	end)
+
 	it("applies the lure to the main hand and glows", function()
 		local s = Logic.fishStep({ poleEquipped = true, lure = false, bestLure = lure, glowFishing = true })
 		assert.equal("/use Bright Baubles\n/use 16", s.macro)

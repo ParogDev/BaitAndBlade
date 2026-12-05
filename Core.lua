@@ -9,7 +9,7 @@ BaitAndBlade = ns
 local Logic = ns.Logic
 local Plan = ns.Plan
 
-ns.VERSION = "0.4.0"
+ns.VERSION = "0.4.1"
 ns.FISHING_SPELL_ID = 7620
 ns.FISHING_ICON = 136245 -- Trade_Fishing
 ns.WEAPONS_ICON = 132273 -- Ability_Poisons
@@ -410,6 +410,7 @@ function ns.gather()
 	local fish = {
 		unknown = fishUnknown,
 		poleEquipped = poleEquipped,
+		equippedPole = poleEquipped and mh or nil,
 		lure = poleEquipped and mhAny, -- nil (hidden) stays nil
 		pole = Logic.bestPole(items),
 		bestLure = Logic.bestLure(items),
