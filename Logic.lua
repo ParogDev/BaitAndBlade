@@ -218,9 +218,9 @@ function Logic.fishStep(s)
 		return { label = "No fishing pole", reason = "no fishing pole in your bags" }
 	end
 	-- a better pole in the bags replaces the one in hand (its lure stays on the old pole; the next click lures again)
-	local held = s.equippedPole and Logic.poleBonus(s.equippedPole) or 0
+	local held = s.equippedPole and Logic.poleBonus(s.equippedPole)
 	local spare = s.pole and Logic.poleBonus(s.pole)
-	if spare and spare > held then
+	if held and spare and spare > held then
 		return {
 			macro = "/equip " .. s.pole.name,
 			label = "Equip " .. s.pole.name,
