@@ -2,6 +2,34 @@ local ns = {}
 assert(loadfile("Logic.lua"))("BaitAndBlade", ns)
 local Logic = ns.Logic
 
+describe("Logic pick lock", function()
+	it("finds the Locked line and skips secret lines", function()
+		local lines = { { leftText = "Heavy Bronze Lockbox" }, { leftText = "Locked" } }
+		assert.is_true(Logic.isLocked(lines, "Locked"))
+		assert.is_false(Logic.isLocked({ { leftText = "Linen Cloth" } }, "Locked"))
+		assert.is_false(Logic.isLocked(lines, "Locked", function(v)
+			return v == "Locked"
+		end))
+		assert.is_false(Logic.isLocked(nil, "Locked"))
+	end)
+
+	it("casts the spell on a bag slot on alt-left-click", function()
+		local a = Logic.pickLockAttributes({ bag = 2, slot = 5 })
+		assert.equal("spell", a["alt-type1"])
+		assert.equal(1804, a["alt-spell1"])
+		assert.equal(2, a["alt-target-bag1"])
+		assert.equal(5, a["alt-target-slot1"])
+	end)
+
+	it("casts by name and clicks the untraded slot in a trade", function()
+		local a = Logic.pickLockAttributes({ trade = true }, "Pick Lock")
+		assert.equal("macro", a["alt-type1"])
+		assert.equal("/cast Pick Lock\n/click TradeRecipientItem7ItemButton", a["alt-macrotext1"])
+		assert.is_nil(Logic.pickLockAttributes({ trade = true }, nil))
+		assert.is_nil(Logic.pickLockAttributes({ bag = 1 }))
+	end)
+end)
+
 local function item(id, name, extra)
 	local t = { id = id, name = name, itemLevel = 10 }
 	for k, v in pairs(extra or {}) do

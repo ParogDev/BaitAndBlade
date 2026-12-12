@@ -328,4 +328,49 @@ function Logic.onTaxi(step)
 	}
 end
 
+-- Alt-click Pick Lock. The spell, the trade window's "Will not be traded" button and the alt-left-click
+-- attributes a secure overlay needs for a locked item in the bags or in that trade slot.
+Logic.PICK_LOCK_SPELL_ID = 1804
+Logic.TRADE_LOCK_BUTTON = "TradeRecipientItem7ItemButton"
+
+-- Whether a tooltip's lines say the item is locked (the client's LOCKED string). A secret line is skipped.
+function Logic.isLocked(lines, lockedText, isSecret)
+	if type(lines) ~= "table" or type(lockedText) ~= "string" then
+		return false
+	end
+	for _, line in ipairs(lines) do
+		local text = type(line) == "table" and line.leftText or nil
+		if text ~= nil and not (isSecret and isSecret(text)) and text == lockedText then
+			return true
+		end
+	end
+	return false
+end
+
+-- The overlay's attributes for one target: { bag, slot } casts the spell on that bag slot; { trade = true } casts
+-- it by name and clicks the other player's untraded item (the spell waits for an item target, the click gives it).
+function Logic.pickLockAttributes(target, spellName)
+	if type(target) ~= "table" then
+		return nil
+	end
+	if target.trade then
+		if type(spellName) ~= "string" or spellName == "" then
+			return nil
+		end
+		return {
+			["alt-type1"] = "macro",
+			["alt-macrotext1"] = "/cast " .. spellName .. "\n/click " .. Logic.TRADE_LOCK_BUTTON,
+		}
+	end
+	if type(target.bag) ~= "number" or type(target.slot) ~= "number" then
+		return nil
+	end
+	return {
+		["alt-type1"] = "spell",
+		["alt-spell1"] = Logic.PICK_LOCK_SPELL_ID,
+		["alt-target-bag1"] = target.bag,
+		["alt-target-slot1"] = target.slot,
+	}
+end
+
 return Logic

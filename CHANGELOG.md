@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Alt-click Pick Lock. Hold Alt over a locked item in your bags, or over the item in the other player's "Will not be traded" slot, and alt-click it to pick the lock. Works with the default bags and with bag addons that show the normal item tooltip (Baganator). Out of combat only, and only on a rogue who knows Pick Lock.
+
 ## 0.4.1
 
 - The fishing button swaps the pole in your hand for a better one in your bags (a new Nat Pagle's Extreme Angler FC-5000 replaces your old pole), then lures it again.
