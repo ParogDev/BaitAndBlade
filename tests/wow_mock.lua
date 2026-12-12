@@ -107,6 +107,7 @@ function M.install()
 	_G.IsShiftKeyDown = function()
 		return false
 	end
+	_G.hooksecurefunc = function() end
 	_G.C_Timer = {
 		After = function(sec, fn)
 			M.timers[#M.timers + 1] = { sec = sec, fn = fn }

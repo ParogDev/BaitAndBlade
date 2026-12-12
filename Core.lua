@@ -9,7 +9,7 @@ BaitAndBlade = ns
 local Logic = ns.Logic
 local Plan = ns.Plan
 
-ns.VERSION = "0.4.1"
+ns.VERSION = "0.5.0"
 ns.FISHING_SPELL_ID = 7620
 ns.FISHING_ICON = 136245 -- Trade_Fishing
 ns.WEAPONS_ICON = 132273 -- Ability_Poisons
@@ -900,6 +900,7 @@ function selftest.snapshot(phase)
 		enchants = selftest.enchants,
 		hands = selftest.hands,
 		keys = selftest.keys,
+		lockpick = selftest.lockpick,
 		counters = counters,
 		lastError = selftest.lastError,
 	}
@@ -1059,6 +1060,160 @@ SlashCmdList.BAITANDBLADE = function(msg)
 		selftest.lastError = nil
 	end
 end
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Alt-click Pick Lock
+-- ---------------------------------------------------------------------------------------------------------
+-- Hold Alt over a locked item in the bags (any bag addon that shows its tooltip with GameTooltip:SetBagItem) or over
+-- the other player's "Will not be traded" item, and a secure button covers that item until Alt is let go or the
+-- mouse leaves. Its alt-left-click casts Pick Lock on the item. Out of combat only: a secure button can't move
+-- in combat, and Pick Lock can't be cast there anyway. selftest.lockpick names the last reason it stayed hidden.
+local lockpick = { hooks = 0, shown = 0 }
+selftest.lockpick = lockpick
+local overlay = CreateFrame("Button", "BaitAndBladePickLockButton", UIParent, "SecureActionButtonTemplate")
+overlay:RegisterForClicks("AnyUp", "AnyDown")
+overlay:Hide()
+do
+	local hl = overlay:CreateTexture(nil, "OVERLAY")
+	hl:SetAllPoints()
+	hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+	hl:SetBlendMode("ADD")
+end
+local candidate -- { owner = frame, bag = n, slot = n } or { owner = frame, trade = true }
+
+local function hideOverlay()
+	if overlay:IsShown() and not InCombatLockdown() then
+		overlay:Hide()
+		overlay:ClearAllPoints()
+	end
+end
+
+local function knowsPickLock()
+	local ok, known = pcall(C_SpellBook.IsSpellKnown, Logic.PICK_LOCK_SPELL_ID)
+	return ok and known == true
+end
+
+-- The tooltip data of the candidate's item, or nil and why.
+local function candidateLines(c)
+	local ok, data
+	if c.trade then
+		ok, data = pcall(C_TooltipInfo.GetTradeTargetItem, TRADE_ENCHANT_SLOT or 7)
+	else
+		ok, data = pcall(C_TooltipInfo.GetBagItem, c.bag, c.slot)
+	end
+	if not ok then
+		return nil, "C_TooltipInfo failed: " .. tostring(data)
+	end
+	if type(data) ~= "table" or type(data.lines) ~= "table" then
+		return nil, c.trade and "no item in the untraded slot" or "empty bag slot"
+	end
+	return data.lines
+end
+
+local function tryShowOverlay()
+	local c = candidate
+	if not c or not IsAltKeyDown() then
+		return
+	end
+	if InCombatLockdown() then
+		lockpick.why = "in combat"
+		return
+	end
+	if not (c.owner and c.owner:IsVisible() and c.owner:IsMouseOver()) then
+		return
+	end
+	local shown = overlay:IsShown() and overlay.target
+	if shown and shown.owner == c.owner and shown.bag == c.bag and shown.slot == c.slot then
+		return
+	end
+	if not knowsPickLock() then
+		lockpick.why = "Pick Lock (spell " .. Logic.PICK_LOCK_SPELL_ID .. ") not known"
+		return
+	end
+	local lines, why = candidateLines(c)
+	if not lines then
+		lockpick.why = why
+		return
+	end
+	if not Logic.isLocked(lines, LOCKED, issecretvalue) then
+		lockpick.why = "no '" .. tostring(LOCKED) .. "' line on the item"
+		return
+	end
+	local okName, spellName = pcall(C_Spell.GetSpellName, Logic.PICK_LOCK_SPELL_ID)
+	local attrs = Logic.pickLockAttributes(c, okName and spellName or nil)
+	if not attrs then
+		lockpick.why = "no spell name for Pick Lock"
+		return
+	end
+	for _, key in ipairs({ "alt-type1", "alt-spell1", "alt-target-bag1", "alt-target-slot1", "alt-macrotext1" }) do
+		overlay:SetAttribute(key, attrs[key])
+	end
+	overlay.target = c
+	overlay:ClearAllPoints()
+	overlay:SetAllPoints(c.owner)
+	overlay:SetFrameStrata(c.owner:GetFrameStrata())
+	overlay:SetFrameLevel(c.owner:GetFrameLevel() + 10)
+	overlay:Show()
+	lockpick.why = nil
+	lockpick.shown = lockpick.shown + 1
+	lockpick.last = c.trade and "trade" or ("bag " .. c.bag .. " slot " .. c.slot)
+end
+ns.tryShowPickLock = tryShowOverlay
+
+overlay:SetScript("OnEnter", function(self)
+	local c = self.target
+	if not c then
+		return
+	end
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	if c.trade then
+		GameTooltip:SetTradeTargetItem(TRADE_ENCHANT_SLOT or 7)
+	else
+		GameTooltip:SetBagItem(c.bag, c.slot)
+	end
+	GameTooltip:AddLine("Alt-click: Pick Lock", 0.4, 0.8, 1)
+	GameTooltip:Show()
+end)
+overlay:SetScript("OnLeave", function()
+	GameTooltip:Hide()
+	candidate = nil
+	hideOverlay()
+end)
+
+hooksecurefunc(GameTooltip, "SetBagItem", function(tooltip, bag, slot)
+	local owner = tooltip:GetOwner()
+	if owner == overlay or type(bag) ~= "number" or type(slot) ~= "number" then
+		return
+	end
+	lockpick.hooks = lockpick.hooks + 1
+	candidate = { owner = owner, bag = bag, slot = slot }
+	guard("lockpick", tryShowOverlay)
+end)
+
+local tradeButton = _G[Logic.TRADE_LOCK_BUTTON]
+if tradeButton then
+	tradeButton:HookScript("OnEnter", function(self)
+		candidate = { owner = self, trade = true }
+		guard("lockpick", tryShowOverlay)
+	end)
+else
+	lockpick.trade = Logic.TRADE_LOCK_BUTTON .. " missing: no Pick Lock in the trade window"
+end
+
+local lockpickEvents = CreateFrame("Frame")
+lockpickEvents:RegisterEvent("MODIFIER_STATE_CHANGED")
+lockpickEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+lockpickEvents:SetScript("OnEvent", function(_, event, key, down)
+	if event == "PLAYER_REGEN_DISABLED" then
+		hideOverlay()
+	elseif key == "LALT" or key == "RALT" then
+		if down == 1 then
+			guard("lockpick", tryShowOverlay)
+		elseif not IsAltKeyDown() then
+			hideOverlay()
+		end
+	end
+end)
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Events

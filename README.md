@@ -43,6 +43,10 @@ When you open the auction house with something on the list, a small window with 
 
 The aura shows the list too, in rested areas and at the auction house.
 
+## Alt-click Pick Lock
+
+On a rogue, hold Alt over a locked item in your bags (a lockbox shows "Locked" in its tooltip) and alt-click it to cast Pick Lock on it. In a trade, the same works on the item the other player put in the "Will not be traded" slot. The item gets a highlight while Alt is down. It works out of combat only, with the default bags and with bag addons that show the normal item tooltip, such as Baganator.
+
 ## Optional addons
 
 - **ForeverAuras** draws the reminders on screen. Without it the picker still shows every reminder and the whole shopping list, and `/bab` prints them in chat.

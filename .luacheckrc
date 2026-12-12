@@ -14,11 +14,13 @@ local client = {
 	"InCombatLockdown", "IsShiftKeyDown", "WOW_PROJECT_ID", "issecretvalue", "date", "strtrim", "Enum",
 	"GetBindingAction", "GetBindingKey", "SetBinding", "SaveBindings", "GetCurrentBindingSet", "UnitGUID",
 	"C_UnitAuras", "C_CurrencyInfo", "UnitLevel", "UnitOnTaxi", "UnitClass", "IsResting", "GetTime",
+	"C_SpellBook", "C_TooltipInfo", "IsAltKeyDown", "hooksecurefunc",
 }
 -- FrameXML globals the generated list may not carry, and other addons' (TSM, ForeverAuras as WeakAuras).
 local framexml = {
 	"DEFAULT_CHAT_FRAME", "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "NUM_BAG_SLOTS", "UIParent", "GameTooltip", "Settings",
 	"CreateSettingsButtonInitializer", "TSM_API", "ChatEdit_InsertLink", "ChatFrameUtil", "WeakAuras",
+	"LOCKED", "TRADE_ENCHANT_SLOT",
 }
 
 local ok, wow = pcall(dofile, "../../tools/luacheck-wow-globals.lua")
